@@ -1,0 +1,106 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String    @id @default(cuid())
+  email         String    @unique
+  name          String?
+  subscriptionPlan SubscriptionPlan? @relation(fields: [subscriptionId], references: [id])
+  subscriptionId String?
+  subscriptionExpires DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  
+  // Reading tracking
+  articleReadings ArticleReading[]
+  
+  @@map("users")
+}
+
+model SubscriptionPlan {
+  id          String   @id @default(cuid())
+  name        String   // "Blog" o "Plus"
+  price       Int      // in MXN cents
+  description String?
+  users       User[]
+  createdAt   DateTime @default(now())
+  
+  @@map("subscription_plans")
+}
+
+model Article {
+  id          String   @id @default(cuid())
+  title       String
+  slug        String   @unique
+  excerpt     String?
+  content     String
+  published   Boolean  @default(false)
+  featured    Boolean  @default(false)
+  category    String?
+  tags        String?  // JSON array of tags
+  readTime    Int?     // minutes
+  requiredPlan String? // "free", "blog", "plus"
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  // Reading tracking
+  articleReadings ArticleReading[]
+  
+  @@map("articles")
+}
+
+model ArticleReading {
+  id        String   @id @default(cuid())
+  userId    String
+  articleId String
+  readAt    DateTime @default(now())
+  percentage Float   @default(0) // 0-100 percentage read
+  
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  article   Article  @relation(fields: [articleId], references: [id], onDelete: Cascade)
+  
+  @@unique([userId, articleId])
+  @@map("article_readings")
+}
+
+model Course {
+  id          String   @id @default(cuid())
+  title       String
+  slug        String   @unique
+  description String?
+  content     String
+  duration    Int?     // minutes
+  order       Int      // for course sequence
+  published   Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  @@map("courses")
+}
+
+model Tool {
+  id          String   @id @default(cuid())
+  name        String
+  slug        String   @unique
+  description String?
+  url         String?  // if external tool
+  content     String?  // if internal tool
+  category    String?
+  published   Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  @@map("tools")
+}
